@@ -1,3 +1,5 @@
+"use strict";
+
 const ens = require('ens');
 const is = require('is');
 

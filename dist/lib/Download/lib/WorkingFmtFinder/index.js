@@ -9,7 +9,7 @@ const https = require('https');
 const ens = require('ens');
 const is = require('is');
 
-const WorkingFmtFinder = class WorkingFmtFinder {
+const WorkingUrlFinder = class WorkingUrlFinder {
   constructor(args) {
     this.args = ens.obj(args);
   }
@@ -56,7 +56,7 @@ const WorkingFmtFinder = class WorkingFmtFinder {
   }
 };
 
-WorkingFmtFinder.prototype.start = function () {
+WorkingUrlFinder.prototype.start = function () {
   var ref = _asyncToGenerator(function* () {
     try {
       let args = yield this.validateArguments(this.args);
@@ -87,9 +87,9 @@ WorkingFmtFinder.prototype.start = function () {
 }();
 
 ['SignatureDecipherer'].forEach(function (module) {
-  return WorkingFmtFinder.prototype[module] = require('./lib/' + module);
+  return WorkingUrlFinder.prototype[module] = require('./lib/' + module);
 });
 
-util.inherits(WorkingFmtFinder, EventEmitter);
+util.inherits(WorkingUrlFinder, EventEmitter);
 
-module.exports = WorkingFmtFinder;
+module.exports = WorkingUrlFinder;

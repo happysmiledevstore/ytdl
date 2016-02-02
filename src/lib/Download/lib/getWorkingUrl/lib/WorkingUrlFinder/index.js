@@ -7,6 +7,8 @@ const https = require('https');
 const ens = require('ens');
 const is = require('is');
 
+const SignatureDecipherer = require('./lib/SignatureDecipherer');
+
 const WorkingUrlFinder = class WorkingUrlFinder {
   constructor(args) {
     this.args = ens.obj(args);
@@ -37,7 +39,7 @@ const WorkingUrlFinder = class WorkingUrlFinder {
   decipherSignature(args) {
     args = ens.obj(args);
     return new Promise((resolve, reject) => {
-      new args.SignatureDecipherer({
+      new SignatureDecipherer({
         ytplayer_config: args.ytplayer_config,
         signature: args.signature
       })
@@ -48,7 +50,7 @@ const WorkingUrlFinder = class WorkingUrlFinder {
   }
   testUrl(url) {
     return new Promise((resolve, reject) => {
-      https.get('&ratebypass=yes&range=0-1', res => {
+      https.get(url + '&ratebypass=yes&range=0-1', res => {
         res.on('data', () => {});
         res.on('end', () => {
           parseInt(res.headers['content-length']) === 2
@@ -68,7 +70,6 @@ WorkingUrlFinder.prototype.start = async function start() {
     let test_url;
     if (this.fmtHasSignature(fmt)) {
       let deciphered_signature = await this.decipherSignature({
-        SignatureDecipherer: this.SignatureDecipherer,
         ytplayer_config: args.ytplayer_config,
         signature: fmt.s || fmt.sig
       });
@@ -78,20 +79,17 @@ WorkingUrlFinder.prototype.start = async function start() {
       test_url = fmt.url;
 
     let working_url = await this.testUrl(test_url);
-    this.emit('succes', working_url);
+    this.emit('succes', working_url + '&ratebypass=yes');
   }
   catch (err) {
     this.emit('error', err);
   }
 };
 
+
 [
 ].forEach(module => 
   WorkingUrlFinder.prototype[module] = require('./lib/' + module)
-);
-
-WorkingUrlFinder.prototype.SignatureDecipherer = require(
-  './lib/SignatureDecipherer'
 );
 
 

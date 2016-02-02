@@ -9,6 +9,8 @@ const https = require('https');
 const ens = require('ens');
 const is = require('is');
 
+const SignatureDecipherer = require('./lib/SignatureDecipherer');
+
 const WorkingUrlFinder = class WorkingUrlFinder {
   constructor(args) {
     this.args = ens.obj(args);
@@ -29,7 +31,7 @@ const WorkingUrlFinder = class WorkingUrlFinder {
   decipherSignature(args) {
     args = ens.obj(args);
     return new Promise(function (resolve, reject) {
-      new args.SignatureDecipherer({
+      new SignatureDecipherer({
         ytplayer_config: args.ytplayer_config,
         signature: args.signature
       }).on('succes', function (deciphered_signature) {
@@ -41,12 +43,9 @@ const WorkingUrlFinder = class WorkingUrlFinder {
   }
   testUrl(url) {
     return new Promise(function (resolve, reject) {
-      let test_url = url + '&ratebypass=yes&range=0-1';
-
-      https.get(test_url, function (res) {
-        res.on('data', function () {/*console.log('keke');*/});
+      https.get(url + '&ratebypass=yes&range=0-1', function (res) {
+        res.on('data', function () {});
         res.on('end', function () {
-          //console.log(res.headers);
           parseInt(res.headers['content-length']) === 2 ? resolve(url) : reject("res.headers['content-length']) === 2 not passed");
         });
       }).on('error', function (err) {
@@ -65,17 +64,14 @@ WorkingUrlFinder.prototype.start = function () {
       let test_url;
       if (this.fmtHasSignature(fmt)) {
         let deciphered_signature = yield this.decipherSignature({
-          SignatureDecipherer: this.SignatureDecipherer,
           ytplayer_config: args.ytplayer_config,
           signature: fmt.s || fmt.sig
         });
         test_url = fmt.url + '&signature=' + deciphered_signature;
-      } else if (fmt.url) test_url = fmt.url;else throw 'No fmt.s || fmt.sig && no fmt.url';
+      } else if (fmt.url) test_url = fmt.url;
 
       let working_url = yield this.testUrl(test_url);
-      fmt.working_url = working_url;
-
-      this.emit('succes', fmt);
+      this.emit('succes', working_url + '&ratebypass=yes');
     } catch (err) {
       this.emit('error', err);
     }
@@ -86,7 +82,7 @@ WorkingUrlFinder.prototype.start = function () {
   };
 }();
 
-['SignatureDecipherer'].forEach(function (module) {
+[].forEach(function (module) {
   return WorkingUrlFinder.prototype[module] = require('./lib/' + module);
 });
 
